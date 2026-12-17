@@ -122,7 +122,7 @@ constructor(el, {
   flipDuration = 200} = {})
 ```
 
-Each Container event handler checks `event.target` and climbs the DOM to find the list or form, gets that list or form's ID, then gets the corresponding instance via `SortableListForm.getById(elementId)` (see [Shared Key](#the-shared-key)):
+The `submit` and `pointerdown` handlers each read a chain's id from the DOM and pass it to `SortableListForm.getById(id)` to get the corresponding instance (see [Shared Key](#the-shared-key)). For `submit`, `event.target` is the form, and its `name` is the id. For `pointerdown`, the handler climbs from `event.target` to the pressed `<li>`, then reads the `id` of its parent `<ol>`:
 
 ```js
 const sourceItem = e.target.closest('.sortable-list > li');
@@ -134,14 +134,14 @@ const activeForm = SortableListForm.getById(ol.id);
 **Shared Key Event Delegation Path:**
 
 ```
-                                  ┌─ Container element's delegated listeners
-       pointer/submit             ▼
-READ: <li>/<button> ─bubbles─► closest() ─► (ol.id || form.name)────────┐
-                                                                        │
-RESOLVE:  instance ◄─ #instances[id] ◄─ SortableListForm.getById(id)◄───┘
+             event bubbles to container       handler reads id
+pointerdown: <li> ───────► #onPointerDown ──► closest('.sortable-list > li').parentNode.id ─┐
+submit:      <form> ─────► #onSubmit ───────► e.target.name ────────────────────────────────┤
+                                                                                            │
+instance ◄── #instances[id] ◄── SortableListForm.getById(id) ◄──────────────────────────────┘
 ```
 
-The container element's delegated listeners handles events for the `SortableListForm` instances' elements. These are registered once at construction; every list's events bubble.
+The `SortableListContainer` constructor registers one set of listeners on the container element. All `SortableListForm` instances share them.
 
 ### SortableListForm
 
