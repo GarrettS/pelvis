@@ -149,7 +149,7 @@ Class `SortableListForm` manages the state and DOM subtree for its associated fo
 
 The id — the chain's JSON key — maps each `SortableListForm` to its form and list elements, and is saved in the `#instances` registry, so the same string identifies a chain as data, as DOM, and as a cached instance.
 
-Bubbling events inside each FORM reach the container element; `closest()` reaches an element that carries the id — as `ol.id` or `form.name` — and `SortableListForm.getById(id)` returns the corresponding cached instance (see: **Shared Key Event Delegation Path** above). The *Shared Key* is the string shared across data, DOM, and registry.
+Bubbling events inside each FORM reach the container element; the handler reaches an element that carries the id — as `ol.id` or `form.name` — and `SortableListForm.getById(id)` returns the corresponding cached instance (see: **Shared Key Event Delegation Path** above). The *Shared Key* is the string shared across data, DOM, and registry.
 
 #### Factory-Gated Construction
 
