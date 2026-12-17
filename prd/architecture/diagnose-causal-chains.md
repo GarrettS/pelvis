@@ -37,7 +37,7 @@ Those who value precision over vibes, comprehension over turnkey boilerplate, an
 
 Each *chain* is a stepwise list of the progression of biomechanical pathology from initial cause to diagnosis.
 
-The program needs to render these as ordered-but-scrambled numerical lists with each list inside its own form with a start-to-end summary, and each step showing its current ordinal index. Then the user can drag the steps into what he thinks the correct sequence is, click **"Check Order"** to grade it, and click "Reshuffle" to restart the game with a new random order.
+The program needs to render these as ordered-but-scrambled numbered lists with each list inside its own form with a start-to-end summary, and each step showing its current ordinal index. Then the user can drag the steps into what he thinks the correct sequence is, click **"Check Order"** to grade it, and click "Reshuffle" to restart the game with a new random order.
 
 ### The Drag
 
@@ -208,7 +208,7 @@ The data-step can then be used to rebuild the HTML.
 
 #### The Shared Key
 
-Each instance sets its id `form.name` and `ol.id` at construction — so a chain's identity is one string, reused across four spots and three realms (here, `"diaphragm-to-adt"`):
+Each instance sets its id as `form.name` and `ol.id` at construction. Each chain's identity is that string, reused across four spots and three realms (here, `"diaphragm-to-adt"`):
 
 | Spot             | Realm                          | Set by                    | Read by                                |
 | ---------------- | ------------------------------ | ------------------------- | -------------------------------------- |
@@ -265,7 +265,7 @@ The clone's position is the sum of where it starts from (the sourceItem), and ho
 
 #### Containing-Block Offsets
 
-No property produces *containing-block space*, the distance between an element and its containing block. MSIE `offsetTop` was *intended* to, but rounds to integer, measures from an "`offsetParent`", and may or may not include parent border width, depending on the browser version, so it's not reliable.
+No property produces *containing-block space*, the distance between an element and its containing block. MSIE `offsetTop` was *intended* to, but rounds to integer, measures from an "`offsetParent`", and may or may not include parent border width, depending on the browser version, so it's not reliable.[^offsetTop]
 
 But `getBoundingClientRect()` provides reliable *viewport-relative* pixel values that, when used under constraints, can be translated into *containing block space*, with the following formula: 
 
@@ -319,7 +319,7 @@ const cloneTop = sourceRect.top - listParentRect.top;
 └── div.sortable-list-parent ─┘ ← listParentRect.bottom == listRect.bottom
 ```
 
-[^offsetTop]: was [miscodified](https://lists.w3.org/Archives/Public/www-style/2008Apr/0464.html) c2008 across multiple 2008 W3C redrafts punishing Microsoft and breaking the web. It changed reference edge from offsetParent's border edge to padding edge and back again, twice; against IE's shipped behavior each time. No property that gives the offset reliably emerged (call-outs [0364](https://lists.w3.org/Archives/Public/www-style/2008Apr/0364.html), [0440](https://lists.w3.org/Archives/Public/www-style/2008Apr/0440.html)).
+[^offsetTop]: `offsetTop` was [miscodified](https://lists.w3.org/Archives/Public/www-style/2008Apr/0464.html) c2008 across multiple 2008 W3C redrafts punishing Microsoft and breaking the web. It changed reference edge from offsetParent's border edge to padding edge and back again, twice; against IE's shipped behavior each time. No property that gives the offset reliably emerged (call-outs [0364](https://lists.w3.org/Archives/Public/www-style/2008Apr/0364.html), [0440](https://lists.w3.org/Archives/Public/www-style/2008Apr/0440.html)).
 
 ### Setting Up an Unbreakable Drag Session
 
@@ -693,7 +693,7 @@ When the session's `currentSlot` changes, the dropbar position and clone number 
 }
 ```
 
-To accommodate edge scrolling ([autoscroll](#autoscroll)), `#slotInScrollport` highlights only the droptargets inside the scrollport.
+To accommodate edge scrolling ([autoscroll](#autoscroll)), `#slotInScrollport` highlights only the drop targets inside the scrollport.
 
 ##### The Case Against `elementFromPoint`
 
@@ -945,7 +945,7 @@ static #AUTOSCROLL = Object.freeze({
 
 #### Reentry, Not Recursion
 
-The loop is why `#applyDragPosition` is its own function. The loop must move the clone, but it can't call `dragMove` directly because `dragMove` ends in `autoscroll.update`, which would start the loop again, re-entering the call that started it, while competing with pointermove triggering dragmove:
+The loop is why `#applyDragPosition` is its own function. The loop must move the clone, but it can't call `dragMove` directly because `dragMove` ends in `autoscroll.update`, which would start the loop again, re-entering the call that started it, while competing with pointermove triggering `dragMove`:
 
 ```
 pointermove ─► dragMove() ─► autoscroll.update ─► autoscrollFrame() ─► dragMove() ─► autoscroll.update ◄─ reentrance
@@ -1133,7 +1133,7 @@ html.list-drag-active {
 }
 ```
 
-Pointer events now fall through to `<html>`, so the bubbling events reach the document-bound listeners. This strategy works because the program does not care about boundary events. If that requirement changes, it can be accommodated, e.g. by adding `& .my-drop-zone { pointer-events: auto }`, so `.drop-zone` can react to pointerevents during drag.
+Pointer events now fall through to `<html>`, so the bubbling events reach the document-bound listeners. This strategy works because the program does not care about boundary events. If that requirement changes, it can be accommodated, e.g. by adding `& .my-drop-zone { pointer-events: auto }`, so `.my-drop-zone` can react to pointer events during drag.
 
 ## Resolving the Drag
 
@@ -1529,7 +1529,7 @@ function toDeranged(items) {
 }
 ```
 
-This is a *deranged* shuffle, similar to Knuth's shuffle, offset by -1 so the item can never appear in its own slot. Spamming `reshuffle`, resets the game in random order, clears grading, and animates the list into one of `(n-1)!` unique arrangements.
+This is a *deranged* shuffle, similar to Knuth's shuffle, offset by -1 so the item can never appear in its own slot. Spamming `reshuffle` resets the game in random order, clears grading, and animates the list into one of `(n-1)!` unique arrangements.
 
 ```js
 reshuffle() {
@@ -1545,7 +1545,7 @@ reshuffle() {
 }
 ```
 
-The animation uses the same reorder FLIP (#the-reorder-animation), with one difference from a drop. A drop moves the existing `<li>`s with `insertBefore`; reshuffle replaces them with `#buildItems`. The FLIP matches each item's old position to its new one by data-step, so it animates identically whether the nodes moved or were replaced.
+The animation uses the same [reorder FLIP](#the-reorder-animation), with one difference from a drop. A drop moves the existing `<li>`s with `insertBefore`; reshuffle replaces them with `#buildItems`. The FLIP matches each item's old position to its new one by data-step, so it animates identically whether the nodes moved or were replaced.
 
 ## Page-Load Entrance
 
