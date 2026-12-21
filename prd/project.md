@@ -58,7 +58,7 @@ sw.js         service worker (root — browser scope constraint)
 - `tools/` contains dev-only utilities (coord-picker, data generators). These are not app code and do not justify asset list entries.
 
 ## Key Decisions
-- Hash-based SPA navigation (`location.hash` + `hashchange`). No History API.
+- Hash-based SPA navigation (`location.hash` + `hashchange`). `applyHash` calls `history.replaceState` only to correct an empty or unknown hash.
 - Eight top-level views: Home, Anatomy, Nomenclature, Patterns, Diagnose This!, Flashcards, Equivalence, Master Quiz.
 - Flashcard taxonomy (`category`) and quiz taxonomy (`domain`) are intentionally separate; user-created flashcards from quiz saves receive `user_created` category.
 - JSON data files in `data/`.
