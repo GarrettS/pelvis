@@ -259,7 +259,33 @@ const cancelX = cancelGrab.x + cancelGrab.width / 2;
 await page.mouse.move(cancelX, cancelGrab.y + cancelGrab.height / 2);
 await page.mouse.down();
 await page.mouse.move(cancelX, cancelGrab.y + cancelGrab.height / 2 + 30, {steps: 6});
+const releasedTop = await page.evaluate(() =>
+  document.querySelector('.sortable-list-clone').getBoundingClientRect().top);
 await page.keyboard.press('Escape');
+
+// Pause the settle animation and measure the clone at both ends: it must start where
+// the drag left it and end on the source's slot. Then restart it so it can finish.
+const settlePath = await page.evaluate(({sel, idx}) => {
+  const clone = document.querySelector('.sortable-list-clone');
+  const [settle] = clone.getAnimations();
+  settle.pause();
+  const topAt = time => {
+    settle.currentTime = time;
+    return clone.getBoundingClientRect().top;
+  };
+  const startTop = topAt(0);
+  const endTop = topAt(settle.effect.getComputedTiming().duration);
+  settle.currentTime = 0;
+  settle.play();
+  const source = document.querySelector(sel).querySelectorAll(':scope > li')[idx];
+  return {startTop, endTop, sourceTop: source.getBoundingClientRect().top};
+}, {sel: OL, idx: 2});
+ok('cancel: the clone glides from where the drag left it to the source slot',
+   Math.abs(settlePath.startTop - releasedTop) < 1
+     && Math.abs(settlePath.endTop - settlePath.sourceTop) < 1
+     && Math.abs(settlePath.startTop - settlePath.endTop) > 10,
+   `released=${releasedTop} ${JSON.stringify(settlePath)}`);
+
 await page.waitForTimeout(700);   // let the settle animation finish and remove the clone
 await page.mouse.up();
 const cloneCount = await page.evaluate(() =>

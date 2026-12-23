@@ -51,7 +51,8 @@ export class SortableListContainer {
       ([id, definition]) => SortableListForm.getById(id, definition, this));
     this.#el.replaceChildren(...forms.map(form => form.form));
     // Items were built in scramble order; once attached, flip each list in. The flip cues
-    // interactivity and never paints the sorted answer, since items arrive already in place.
+    // interactivity and never paints the sorted answer, since items arrive already in
+    // place.
     forms.forEach(form => form.playEntrance());
   }
 
@@ -134,7 +135,7 @@ export class SortableListContainer {
     this.#el.ownerDocument.documentElement.classList.remove('list-drag-active');
     this.#activeForm = this.#activePointerId = this.#dragListeners = null;
   }
-  
+
   // pointercancel is an involuntary abort (palm rejection, app switch, system modal), not
   // the user letting go. Revert.
   #onPointerCancel = e =>
@@ -155,6 +156,9 @@ export class SortableListForm {
   }
 
   static #create(id, definition, container) {
+    // A form can't be built without a definition: the chain data has an empty entry, or
+    // the id is unknown. Bad data throws while the tab loads, and the tab loader catches
+    // it and shows an error with a Retry button.
     if (!definition) throw new Error(
       'SortableListForm: no definition for "' + id + '"');
     return new SortableListForm(id, definition, container, SortableListForm.#KEY);
@@ -171,6 +175,9 @@ export class SortableListForm {
   #wrongChecks = 0;
 
   constructor(id, definition, container, key) {
+    // JavaScript has no private constructors. Only #create has #KEY, so this throws only
+    // when code calls new SortableListForm() directly. That form would be missing from
+    // #instances, and getById() could not find it.
     if (key !== SortableListForm.#KEY) throw new Error(
       'SortableListForm: use SortableListForm.getById()');
     const steps = container.getSteps(definition);
@@ -186,7 +193,8 @@ export class SortableListForm {
     ol.id = id;
     ol.append(...this.#buildItems());
     // One drop bar per list, built with the form and reused: a drag shows and positions
-    // it, the drop hides it. It's generic, so unlike the clone it never rebuilds per drag.
+    // it, the drop hides it. It's generic, so unlike the clone it never rebuilds per
+    // drag.
     this.#dropbarEl = ol.parentElement.appendChild(newEl('div', {
       className: 'sortable-list-dropbar', attrs: {'aria-hidden': 'true'}}));
   }
@@ -464,12 +472,13 @@ export class SortableListForm {
     const { currentSlot } = this.#dragSession;
     this.#dropbarEl.style.setProperty('--dropbar-opacity', +currentSlot.isDropTarget);
     this.#dropbarEl.classList.add('dropbar-gliding');
-    this.#dropbarEl.style.setProperty('--dropbar-position', currentSlot.dropbarTop + 'px');
+    this.#dropbarEl.style.setProperty('--dropbar-position',
+      currentSlot.dropbarTop + 'px');
   }
 
-  // The clone's number is the ordinal the item will land on. Moving down, the item vacates
-  // a slot above the target, so the rest shift up one and it lands one before the slot's
-  // ordinal; moving up, it lands at it.
+  // The clone's number is the ordinal the item will land on. Moving down, the item
+  // vacates a slot above the target, so the rest shift up one and it lands one before the
+  // slot's ordinal; moving up, it lands at it.
   #updateCloneNumber() {
     const { clone, currentSlot, baseline: { ordinalValue } } = this.#dragSession;
     clone.start =
@@ -560,16 +569,20 @@ export class SortableListForm {
       return;
     }
 
-    const currentOffset = parseFloat(clone.style.getPropertyValue('--drag-offset')) || 0;
-
     // Animate the clone home with the Web Animations API: an explicit one-shot from the
     // dropped offset to the source's slot, removed on finish. No transition class and no
-    // rAF to dodge style-batching -- it runs start-to-end on its own. fill: forwards
-    // holds it at home until removal so it can't snap back for a frame.
+    // rAF to dodge style-batching -- it runs start-to-end on its own. composite: add
+    // applies dy on top of the CSS translateY(--drag-offset), so the offset is never read
+    // back. fill: forwards holds it at home until removal so it can't snap back for a
+    // frame.
     const settle = clone.animate(
-      [{transform: `translateY(${currentOffset}px)`},
-       {transform: `translateY(${currentOffset + dy}px)`}],
-      {duration: calculateSettleDuration(dy), easing: 'ease-out', fill: 'forwards'});
+      [{transform: 'translateY(0)'}, {transform: `translateY(${dy}px)`}],
+      {
+        duration: calculateSettleDuration(dy),
+        easing: 'ease-out',
+        fill: 'forwards',
+        composite: 'add'
+      });
     settle.addEventListener('finish', () => clone.remove(), {once: true});
   }
 
@@ -601,25 +614,25 @@ export class SortableListForm {
     }
   }
 
-  // Flip the built items into place, staggered by index (--i), each arriving accent-lit 
-  // and cooling to its resting border just after it lands. Unlike reshuffle, no 
-  // item moves between positions -- each turns in place -- so the entrance never shows 
+  // Flip the built items into place, staggered by index (--i), each arriving accent-lit
+  // and cooling to its resting border just after it lands. Unlike reshuffle, no
+  // item moves between positions -- each turns in place -- so the entrance never shows
   // the solved order.
   playEntrance() {
     const ol = this.#listEl;
     [...ol.children].forEach(({style}, i) => style.setProperty('--i', i));
     ol.classList.add('entering');
-    
+
     // Each item's cool is its last animation, and the last item cools last -- so entering
     // clears on that cool: interaction stays blocked while items animate.
     const lastItem = ol.lastElementChild;
-    const clearEntering = e => {
+    const lastItemAnimationEndHandler = e => {
       if (e.animationName !== 'item-cool') return;
 
       ol.classList.remove('entering');
-      lastItem.removeEventListener('animationend', clearEntering);
+      lastItem.removeEventListener('animationend', lastItemAnimationEndHandler);
     };
-    lastItem.addEventListener('animationend', clearEntering);
+    lastItem.addEventListener('animationend', lastItemAnimationEndHandler);
   }
 
   reshuffle() {

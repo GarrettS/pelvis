@@ -721,7 +721,8 @@ Like `#applyDragPosition`, `#updateDropbar` sets a property for a CSS transform 
   const { currentSlot } = this.#dragSession;
   this.#dropbarEl.style.setProperty('--dropbar-opacity', +currentSlot.isDropTarget);
   this.#dropbarEl.classList.add('dropbar-gliding');
-  this.#dropbarEl.style.setProperty('--dropbar-position', currentSlot.dropbarTop + 'px');
+  this.#dropbarEl.style.setProperty('--dropbar-position',
+    currentSlot.dropbarTop + 'px');
 }
 ```
 
@@ -1212,19 +1213,25 @@ When the clone is dropped but didn't hit a drop target, it should glide home to 
     return;
   }
 
-  const currentOffset = parseFloat(clone.style.getPropertyValue('--drag-offset')) || 0;
-
   // Animate the clone home with the Web Animations API: an explicit one-shot from the
   // dropped offset to the source's slot, removed on finish. No transition class and no
-  // rAF to dodge style-batching -- it runs start-to-end on its own. fill: forwards
-  // holds it at home until removal so it can't snap back for a frame.
+  // rAF to dodge style-batching -- it runs start-to-end on its own. composite: add
+  // applies dy on top of the CSS translateY(--drag-offset), so the offset is never read
+  // back. fill: forwards holds it at home until removal so it can't snap back for a
+  // frame.
   const settle = clone.animate(
-    [{transform: `translateY(${currentOffset}px)`},
-     {transform: `translateY(${currentOffset + dy}px)`}],
-    {duration: calculateSettleDuration(dy), easing: 'ease-out', fill: 'forwards'});
+    [{transform: 'translateY(0)'}, {transform: `translateY(${dy}px)`}],
+    {
+      duration: calculateSettleDuration(dy),
+      easing: 'ease-out',
+      fill: 'forwards',
+      composite: 'add'
+    });
   settle.addEventListener('finish', () => clone.remove(), {once: true});
 }
 ```
+
+By default, an animation's `transform` replaces the one in the stylesheet, so the keyframes would have to include the clone's current `--drag-offset`. With `composite: 'add'`, the browser adds the animation to the stylesheet's `translateY(var(--drag-offset))`, and the keyframes describe only `dy`, the distance left to travel.
 
 #### Clone-Settling: Time– vs Distance-based Duration
 
